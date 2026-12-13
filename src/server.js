@@ -294,6 +294,7 @@ async function createApplication(options = {}) {
   const loginAttempts = new Map();
   const ipLoginAttempts = new Map();
   const userMessageLimits = new Map();
+  let loginLimitChecks = 0;
 
   function socketIp(socket) {
     const remote = String(socket.handshake.address || '').trim();
@@ -324,7 +325,8 @@ async function createApplication(options = {}) {
     loginAttempts.set(key, rec);
 
     // Bound map growth from arbitrary usernames/IPs.
-    if (Math.random() < 0.01) {
+    loginLimitChecks += 1;
+    if (loginLimitChecks % 64 === 0) {
       for (const [entryKey, entry] of loginAttempts) {
         if (now - entry.first > windowMs) loginAttempts.delete(entryKey);
       }
