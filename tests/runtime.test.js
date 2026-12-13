@@ -153,3 +153,29 @@ test('non-admin crafted role event cannot escalate privileges', async (t) => {
   await new Promise((resolve) => setTimeout(resolve, 100));
   assert.equal(ctx.runtime.state.users.alice.role, 'user');
 });
+
+
+test('registration attempts are capped per IP even when usernames change', async (t) => {
+  const ctx = await makeRuntime();
+  t.after(() => ctx.cleanup());
+
+  for (let index = 1; index <= 30; index += 1) {
+    const socket = await connect(ctx.url);
+    const success = once(socket, 'login_success');
+    socket.emit('login', {
+      username: `newuser${index}`,
+      password: 'StrongPass123!',
+    });
+    await success;
+    socket.close();
+  }
+
+  const blocked = await connect(ctx.url);
+  t.after(() => closeSockets(blocked));
+  const error = once(blocked, 'login_error');
+  blocked.emit('login', {
+    username: 'differentusername',
+    password: 'StrongPass123!',
+  });
+  assert.match(await error, /تلاش‌های ورود زیاد است/);
+});

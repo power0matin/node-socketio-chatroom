@@ -292,7 +292,9 @@ async function createApplication(options = {}) {
 
   const sockets = new Map();
   const loginAttempts = new Map();
+  const ipLoginAttempts = new Map();
   const userMessageLimits = new Map();
+  let loginLimitChecks = 0;
 
   function socketIp(socket) {
     const remote = String(socket.handshake.address || '').trim();
@@ -305,12 +307,35 @@ async function createApplication(options = {}) {
 
   function loginLimited(ip, username, recordFailure = false) {
     const now = Date.now();
+    const windowMs = 10 * 60_000;
     const key = `${ip}::${String(username).toLowerCase()}`;
+
+    let ipRec = ipLoginAttempts.get(ip);
+    if (!ipRec || now - ipRec.first > windowMs) ipRec = { first: now, count: 0 };
+    if (!recordFailure) {
+      // Count every login attempt, including first-time account creation, so
+      // changing usernames cannot bypass the per-IP registration ceiling.
+      ipRec.count += 1;
+      ipLoginAttempts.set(ip, ipRec);
+    }
+
     let rec = loginAttempts.get(key);
-    if (!rec || now - rec.first > 10 * 60_000) rec = { first: now, count: 0 };
+    if (!rec || now - rec.first > windowMs) rec = { first: now, count: 0 };
     if (recordFailure) rec.count += 1;
     loginAttempts.set(key, rec);
-    return rec.count >= 12;
+
+    // Bound map growth from arbitrary usernames/IPs.
+    loginLimitChecks += 1;
+    if (loginLimitChecks % 64 === 0) {
+      for (const [entryKey, entry] of loginAttempts) {
+        if (now - entry.first > windowMs) loginAttempts.delete(entryKey);
+      }
+      for (const [entryIp, entry] of ipLoginAttempts) {
+        if (now - entry.first > windowMs) ipLoginAttempts.delete(entryIp);
+      }
+    }
+
+    return ipRec.count > 30 || rec.count >= 12;
   }
 
   function authFromToken(token) {
