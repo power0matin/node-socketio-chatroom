@@ -14,6 +14,10 @@ A hardened single-host real-time chat application built with Node.js, Express, S
 
 Version `1.11.0` is the production-hardening release candidate. The repository includes encrypted persistence, session restoration, multi-session authorization, protected uploads, verified backup/restore, transactional updates, a systemd service, health/readiness endpoints and automated CI.
 
+<p align="center">
+  <a href="https://matinshahabadi.ir/projects/node-socketio-chatroom/"><img src="https://img.shields.io/badge/Portfolio-View%20project-0EA5E9?style=for-the-badge&amp;logo=googlechrome&amp;logoColor=white" alt="View project on Matin Shahabadi's portfolio"></a>
+</p>
+
 ## Supported deployment model
 
 The production architecture is intentionally unambiguous:
